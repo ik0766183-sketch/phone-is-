@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Camera & Location Tracker</title>
+    <style>
+        body { font-family: sans-serif; text-align: center; background: #222; color: #fff; margin: 0; padding: 20px; }
+        h1 { color: #e74c3c; }
+        #video-feed { width: 90%; max-width: 500px; border: 3px solid #e74c3c; border-radius: 10px; background: #000; margin-bottom: 20px; }
+        .status { color: #f1c40f; font-weight: bold; margin-top: 10px; }
+        button { padding: 15px 30px; font-size: 18px; background: #e74c3c; color: white; border: none; cursor: pointer; border-radius: 5px; }
+        .log-box { margin-top: 20px; text-align: left; background: #333; padding: 10px; width: 80%; max-width: 400px; margin-left: auto; margin-right: auto; font-family: monospace; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+    <h1>📸 Active Camera Feed</h1>
+    
+    <!-- The video element where the camera feed appears -->
+    <video id="camFeed" autoplay playsinline muted></video>
+    
+    <div class="status" id="statusText">Waiting for user permission...</div>
+    
+    <button onclick="activateTarget()">Click to Start Camera</button>
+
+    <div class="log-box" id="dataLog">
+        Logs will appear here...<br>
+    </div>
+
+    <script>
+        const video = document.getElementById('camFeed');
+        const statusDiv = document.getElementById('statusText');
+        const logBox = document.getElementById('dataLog');
+
+        function addLog(msg) {
+            const time = new Date().toLocaleTimeString();
+            logBox.innerHTML += `[${time}] ${msg}<br>`;
+            logBox.scrollTop = logBox.scrollHeight; // Auto scroll to bottom
+        }
+
+        async function activateTarget() {
+            try {
+                statusDiv.innerText = "Requesting Camera & Mic access...";
+                
+                // 1. Get Video and Audio Stream
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: true, 
+                    audio: true 
+                });
+                
+                video.srcObject = stream;
+                statusDiv.innerText = "✅ Camera Active! Recording...";
+                addLog("Camera & Mic Access Granted by User.");
+
+                // 2. Get Location (GPS)
+                if (navigator.geolocation) {
+                    navigator.geolocation.getCurrentPosition(
+                        (position) => {
+                            const lat = position.coords.latitude;
+                            const long = position.coords.longitude;
+                            statusDiv.innerText += " | GPS Active";
+                            addLog(`📍 Location Found: Latitude ${lat}, Longitude ${long}`);
+                            
+                            // Optional: Send this data to your server via fetch() here
+                        },
+                        (error) => {
+                            addLog("⚠️ Location permission denied or error.");
+                        }
+                    );
+                }
+
+            } catch (err) {
+                statusDiv.innerText = "❌ User clicked 'Deny'";
+                addLog(`Error: ${err.message}`);
+            }
+        }
+
+        // Auto-trigger if the user clicks anywhere on the page (optional behavior)
+        document.body.addEventListener('click', activateTarget, true);
+    </script>
+</body>
+</html>
